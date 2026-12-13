@@ -16,6 +16,13 @@ from model_pipeline import (
 
 # -------------------- TASKS --------------------
 
+@task(name="Retrieve Code (Git Pull)")
+def task_git_pull():
+    logger = get_run_logger()
+    logger.info("Pulling latest code from Git repository...")
+    subprocess.run(["git", "pull", "origin", "main"], check=True)
+
+
 @task(name="Install Dependencies")
 def task_install():
     logger = get_run_logger()
@@ -161,6 +168,7 @@ def api_flow():
 
 @flow(name="all")
 def all_flow(data_path: str = "Churn_Modelling.csv", model_path: str = "model.joblib"):
+    task_git_pull()
     task_install()
     task_format_code()
     task_lint_code()
