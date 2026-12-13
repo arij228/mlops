@@ -3,3 +3,4 @@ __pycache__/
 *.joblib
 .pytest_cache/
 cron.log
+.last_hash
