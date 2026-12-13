@@ -11,6 +11,7 @@ from model_pipeline import (
     evaluate_model,
     save_model,
     load_model,
+    run_tracked_experiment,
 )
 
 
@@ -74,12 +75,12 @@ def task_prepare_data(data_path: str = "Churn_Modelling.csv"):
     return prepare_data(filepath=data_path)
 
 
-@task(name="Train Model")
+@task(name="Train & Track Model (MLflow)")
 def task_train_model(X_train, y_train, model_path: str = "model.joblib"):
     logger = get_run_logger()
-    logger.info("Training RandomForest model...")
-    model = train_model(X_train, y_train)
-    save_model(model, filepath=model_path)
+    logger.info("Training RandomForest model and logging experiment to MLflow...")
+    model, metrics = run_tracked_experiment(model_path=model_path)
+    logger.info(f"MLflow logged metrics: {metrics}")
     return model
 
 
@@ -166,6 +167,32 @@ def api_flow():
     task_launch_api()
 
 
+@task(name="Launch MLflow UI")
+def task_launch_mlflow_ui(host: str = "0.0.0.0", port: int = 5000):
+    logger = get_run_logger()
+    logger.info(f"Starting MLflow UI on http://{host}:{port} ...")
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "mlflow",
+            "ui",
+            "--backend-store-uri",
+            "sqlite:///mlflow.db",
+            "--host",
+            host,
+            "--port",
+            str(port),
+        ],
+        check=True,
+    )
+
+
+@flow(name="mlflow")
+def mlflow_ui_flow():
+    task_launch_mlflow_ui()
+
+
 @flow(name="all")
 def all_flow(data_path: str = "Churn_Modelling.csv", model_path: str = "model.joblib"):
     task_git_pull()
@@ -186,7 +213,7 @@ if __name__ == "__main__":
         "--flow",
         type=str,
         required=True,
-        choices=["all", "install", "code", "prepare", "train", "evaluate", "predict", "clean", "api"],
+        choices=["all", "install", "code", "prepare", "train", "evaluate", "predict", "clean", "api", "mlflow"],
         help="Name of the Prefect flow to run",
     )
     args = parser.parse_args()
@@ -201,5 +228,6 @@ if __name__ == "__main__":
         "predict": predict_flow,
         "clean": clean_flow,
         "api": api_flow,
+        "mlflow": mlflow_ui_flow,
     }
     flows_map[args.flow]()

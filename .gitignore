@@ -4,3 +4,7 @@ __pycache__/
 .pytest_cache/
 cron.log
 .last_hash
+mlflow.db
+mlruns/
+mlflow_ui.log
+prefect_server.log
